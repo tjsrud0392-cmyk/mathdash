@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>매스대쉬(Math Dash) 튜토리얼 - 초등 3학년</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Jua (귀엽고 둥근 한글 폰트) & Fredoka (숫자/영문) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Jua&display=swap" rel="stylesheet">
+    <!-- Tone.js (외부 파일 없이 귀여운 효과음 생성) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Jua', 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #FEF9C3 0%, #E0F2FE 50%, #FCE7F3 100%);
+            min-height: 100vh;
+            touch-action: manipulation; /* 터치 지연 방지 */
+            user-select: none; /* 전자칠판 드래그 선택 방지 */
+        }
+        .font-num {
+            font-family: 'Fredoka', 'Jua', sans-serif;
+        }
+        /* 매스대쉬 보드게임 타일 느낌 */
+        .tile-num {
+            background: linear-gradient(145deg, #3B82F6, #2563EB);
+            color: white;
+            box-shadow: 0 6px 0 #1D4ED8, 0 10px 15px rgba(37, 99, 235, 0.25);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .tile-num:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #1D4ED8, 0 4px 6px rgba(37, 99, 235, 0.25);
+        }
+        .tile-op {
+            background: linear-gradient(145deg, #FFFFFF, #F1F5F9);
+            color: #1E293B;
+            box-shadow: 0 6px 0 #CBD5E1, 0 8px 12px rgba(0, 0, 0, 0.1);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .tile-op:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #CBD5E1;
+        }
+        .tile-empty {
+            background: rgba(255, 255, 255, 0.55);
+            border: 3px dashed #FBBF24;
+            transition: all 0.2s;
+        }
+        .tile-empty:hover, .tile-empty.active-slot {
+            background: #FEF3C7;
+            border-color: #F59E0B;
+            transform: scale(1.05);
+        }
+        .board-bg {
+            background-color: #FDE047;
+            background-image: linear-gradient(#FACC15 2px, transparent 2px), linear-gradient(90deg, #FACC15 2px, transparent 2px);
+            background-size: 20px 20px;
+            box-shadow: 0 12px 0 #EAB308, 0 20px 30px rgba(234, 179, 8, 0.3);
+        }
+        .removed-mark {
+            position: relative;
+            opacity: 0.45;
+            transform: scale(0.92);
+        }
+        .removed-mark::after {
+            content: '✕';
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #EF4444;
+            font-size: 2.5rem;
+            font-weight: 900;
+            text-shadow: 0 2px 4px rgba(255,255,255,0.8);
+            pointer-events: none;
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.08); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: bounceIn 0.35s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-6 overflow-x-hidden">
+
+    <!-- 상단 헤더: 타이틀 & 단계 이동 -->
+    <header class="w-full max-w-5xl bg-white/90 backdrop-blur rounded-3xl p-4 shadow-lg border-4 border-amber-300 flex flex-col md:flex-row items-center justify-between gap-4 mb-4">
+        <div class="flex items-center gap-3">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-3xl shadow-md text-white">
+                🧮
+            </div>
+            <div>
+                <h1 class="text-2xl sm:text-3xl text-slate-800 tracking-wide">매스대쉬 <span class="text-blue-600">놀이 교실</span></h1>
+                <p class="text-sm sm:text-base text-slate-500">전자칠판에서 터치하며 규칙을 배워보아요!</p>
+            </div>
+        </div>
+
+        <!-- 네비게이션 탭 -->
+        <nav class="flex flex-wrap justify-center gap-2">
+            <button onclick="switchTab(1)" id="tab-1" class="px-4 py-2.5 rounded-2xl text-base sm:text-lg transition-all shadow-md bg-blue-500 text-white border-b-4 border-blue-700">
+                1단계: 틀린 식 찾기
+            </button>
+            <button onclick="switchTab(2)" id="tab-2" class="px-4 py-2.5 rounded-2xl text-base sm:text-lg transition-all shadow-md bg-slate-100 text-slate-700 hover:bg-slate-200 border-b-4 border-slate-300">
+                2단계: 점수 계산하기
+            </button>
+            <button onclick="switchTab(3)" id="tab-3" class="px-4 py-2.5 rounded-2xl text-base sm:text-lg transition-all shadow-md bg-slate-100 text-slate-700 hover:bg-slate-200 border-b-4 border-slate-300">
+                3단계: 10장 매스대쉬
+            </button>
+            <button onclick="toggleSound()" id="sound-btn" class="px-3 py-2.5 rounded-2xl text-lg bg-amber-100 text-amber-800 border-b-4 border-amber-300 hover:bg-amber-200" title="소리 켜기/끄기">
+                🔊
+            </button>
+        </nav>
+    </header>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="w-full max-w-5xl flex-1 flex flex-col items-center justify-center">
+
+        <!-- 1단계: 틀린 식 찾기 & 카드 없애기 (교재 40쪽 위) -->
+        <section id="step-1" class="w-full bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-blue-200 animate-pop">
+            <div class="flex flex-col lg:flex-row items-center gap-8">
+                <!-- 왼쪽: 설명 & 보드게임 판 -->
+                <div class="flex flex-col items-center">
+                    <div class="bg-blue-100 text-blue-800 px-5 py-2 rounded-full text-lg mb-4 border-2 border-blue-300">
+                        👆 잘못된 식 <span class="font-bold text-red-500">7 × 3 = 25</span>의 카드를 터치해서 없애요!
+                    </div>
+
+                    <!-- 5x7 매스대쉬 보드 (교재 40쪽 원본과 동일하게 구현) -->
+                    <div id="board-1" class="board-bg p-3 sm:p-4 rounded-3xl grid grid-cols-5 grid-rows-7 gap-2 w-[310px] sm:w-[360px] h-[410px] sm:h-[470px]">
+                        <!-- JS로 자동 생성 -->
+                    </div>
+                </div>
+
+                <!-- 오른쪽: 미션 & 점수판 -->
+                <div class="flex-1 w-full flex flex-col gap-4">
+                    <div class="bg-amber-50 p-5 rounded-3xl border-4 border-amber-200">
+                        <h2 class="text-2xl text-amber-900 mb-2">🎯 1단계 미션</h2>
+                        <p class="text-lg text-slate-700 leading-relaxed">
+                            가로 줄과 세로 줄을 확인해 보세요!<br>
+                            • 가로: <span class="text-emerald-600 font-bold">25 &lt; 67</span>, <span class="text-emerald-600 font-bold">7 - 4 = 3</span>, <span class="text-emerald-600 font-bold">1 + 1 = 2</span> (모두 맞음!)<br>
+                            • 왼쪽 세로: <span class="text-emerald-600 font-bold">7 ÷ 1 = 7</span> (맞음!)<br>
+                            • 오른쪽 세로: <span class="bg-red-100 px-2 rounded text-red-600 font-bold">7 × 3 = 25</span> (틀림!)<br>
+                            규칙에 따라 <b>×, =, 5</b> 카드를 터치해서 없애보세요!
+                        </p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-3xl border-4 border-slate-200 shadow-inner">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-xl text-slate-600">없앤 <b class="text-blue-600">숫자 카드</b></span>
+                            <span id="s1-removed-nums" class="text-2xl font-num text-blue-600 bg-blue-50 px-4 py-1 rounded-xl border-2 border-blue-200">없음</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xl text-slate-600">기호 카드(점수 X)</span>
+                            <span id="s1-removed-ops" class="text-2xl font-num text-slate-400 bg-slate-50 px-4 py-1 rounded-xl border-2 border-slate-200">없음</span>
+                        </div>
+                        <hr class="my-4 border-2 border-dashed border-slate-200">
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl text-slate-800">내 벌점 점수</span>
+                            <span id="s1-score" class="text-4xl font-num text-red-500">0점</span>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button onclick="resetStep1()" class="flex-1 py-3.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xl border-b-4 border-slate-400 transition-all">
+                            🔄 다시 하기
+                        </button>
+                        <button onclick="switchTab(2)" class="flex-1 py-3.5 rounded-2xl bg-green-500 hover:bg-green-600 text-white text-xl border-b-4 border-green-700 transition-all shadow-lg">
+                            다음 단계로 ▶
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2단계: 친구의 점수 계산하기 (교재 40쪽 아래) -->
+        <section id="step-2" class="hidden w-full bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-pink-200 animate-pop">
+            <div class="flex flex-col lg:flex-row items-center gap-8">
+                <!-- 왼쪽: 설명 & 친구 보드 -->
+                <div class="flex flex-col items-center">
+                    <div class="bg-pink-100 text-pink-800 px-5 py-2 rounded-full text-lg mb-4 border-2 border-pink-300">
+                        👇 오른쪽 세로 줄의 없앤 <span class="font-bold">숫자 카드 4장</span>을 터치하세요!
+                    </div>
+
+                    <div id="board-2" class="board-bg p-3 sm:p-4 rounded-3xl grid grid-cols-5 grid-rows-6 gap-2 w-[310px] sm:w-[360px] h-[360px] sm:h-[410px]">
+                        <!-- JS로 자동 생성 -->
+                    </div>
+                </div>
+
+                <!-- 오른쪽: 미사용 카드 & 점수 계산기 -->
+                <div class="flex-1 w-full flex flex-col gap-4">
+                    <div class="bg-purple-50 p-4 rounded-3xl border-4 border-purple-200 flex items-center gap-4">
+                        <div class="tile-num w-14 h-14 rounded-2xl flex items-center justify-center text-3xl font-num shrink-0">8</div>
+                        <p class="text-lg text-purple-900">
+                            "나는 숫자 카드 <b>8</b>을 사용하지 못했어!"<br>
+                            <span class="text-sm text-purple-700">(없앤 숫자 카드 + 사용하지 않은 숫자 카드 = 총점)</span>
+                        </p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-3xl border-4 border-slate-200 shadow-inner">
+                        <p class="text-lg text-slate-600 mb-2">점수 계산 식</p>
+                        <div id="s2-formula" class="min-h-[56px] bg-slate-50 rounded-2xl border-2 border-slate-200 flex flex-wrap items-center justify-center gap-2 p-2 text-2xl sm:text-3xl font-num text-blue-600">
+                            카드를 눌러서 식을 만들어요!
+                        </div>
+
+                        <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <span class="text-xl text-slate-700">총 몇 점일까요?</span>
+                            <div class="flex items-center gap-2">
+                                <button onclick="checkStep2(27)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-blue-100 border-b-4 border-slate-300 text-2xl font-num">27점</button>
+                                <button onclick="checkStep2(29)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-blue-100 border-b-4 border-slate-300 text-2xl font-num">29점</button>
+                                <button onclick="checkStep2(31)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-blue-100 border-b-4 border-slate-300 text-2xl font-num">31점</button>
+                            </div>
+                        </div>
+                        <p id="s2-feedback" class="text-center text-xl mt-3 h-7 font-bold"></p>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button onclick="resetStep2()" class="flex-1 py-3.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xl border-b-4 border-slate-400 transition-all">
+                            🔄 다시 하기
+                        </button>
+                        <button onclick="switchTab(3)" class="flex-1 py-3.5 rounded-2xl bg-green-500 hover:bg-green-600 text-white text-xl border-b-4 border-green-700 transition-all shadow-lg">
+                            마지막 단계로 ▶
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3단계: 나만의 10장 매스대쉬 만들기 (교재 41쪽) -->
+        <section id="step-3" class="hidden w-full bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-emerald-200 animate-pop">
+            <div class="flex flex-col items-center">
+                <div class="w-full flex flex-col sm:flex-row justify-between items-center gap-3 mb-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl text-emerald-800">🌟 나만의 10장 매스대쉬 만들기</h2>
+                        <p class="text-slate-600">0부터 9까지 숫자 카드 10장을 <b class="text-red-500">한 번씩만</b> 넣어서 식을 완성해요!</p>
+                    </div>
+                    <button onclick="loadExampleStep3()" class="px-4 py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-800 border-b-4 border-amber-300 text-lg shrink-0">
+                        💡 예시 정답 보기
+                    </button>
+                </div>
+
+                <div class="flex flex-col lg:flex-row items-center justify-center gap-6 w-full">
+                    <!-- 왼쪽: 6x6 퍼즐 보드 -->
+                    <div id="board-3" class="board-bg p-3 sm:p-4 rounded-3xl grid grid-cols-6 gap-1.5 sm:gap-2 w-[330px] sm:w-[440px] aspect-square">
+                        <!-- JS로 자동 생성 -->
+                    </div>
+
+                    <!-- 오른쪽: 숫자 카드 선택 패드 -->
+                    <div class="w-full max-w-sm bg-slate-50 p-5 rounded-3xl border-4 border-slate-200 flex flex-col items-center gap-3">
+                        <p class="text-base sm:text-lg text-slate-700 text-center">
+                            1. 보드의 <span class="text-amber-600 font-bold">빈 칸</span>을 터치하세요<br>
+                            2. <span class="text-blue-600 font-bold">숫자</span>나 <span class="text-emerald-600 font-bold">기호</span>를 자유롭게 넣어요!
+                        </p>
+
+                        <!-- 0~9 숫자 버튼 -->
+                        <div class="w-full">
+                            <p class="text-sm text-slate-500 mb-1.5">숫자 카드 (한 번씩만 사용)</p>
+                            <div id="num-pad" class="grid grid-cols-5 gap-2 w-full">
+                                <!-- JS로 자동 생성 -->
+                            </div>
+                        </div>
+
+                        <!-- 연산기호 / 등호 / 부등호 버튼 -->
+                        <div class="w-full">
+                            <p class="text-sm text-slate-500 mb-1.5">기호 카드 (여러 번 써도 돼요)</p>
+                            <div id="op-pad" class="grid grid-cols-7 gap-1.5 w-full">
+                                <!-- JS로 자동 생성 -->
+                            </div>
+                        </div>
+
+                        <div class="w-full flex gap-2 mt-1">
+                            <button onclick="clearSelectedSlot()" class="flex-1 py-2.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 border-b-4 border-red-300 text-lg">
+                                칸 지우기
+                            </button>
+                            <button onclick="resetStep3()" class="flex-1 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 border-b-4 border-slate-400 text-lg">
+                                전체 비우기
+                            </button>
+                        </div>
+
+                        <button onclick="checkStep3()" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-2xl border-b-4 border-emerald-700 shadow-lg">
+                            ✅ 정답 확인하기!
+                        </button>
+                        <p id="s3-feedback" class="text-center text-lg font-bold min-h-[28px]"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 알림 토스트 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-2xl text-xl shadow-2xl opacity-0 pointer-events-none transition-all duration-300 translate-y-4 z-50">
+        메시지
+    </div>
+
+    <script>
+        // ===== 효과음 설정 (Tone.js) =====
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.Synth({
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 0.2 }
+                }).toDestination();
+            }
+        }
+
+        // ===== 3단계: 나만의 10장 매스대쉬 만들기 (숫자 + 기호 모두 자유 배치) =====
+        const OPS = ['+', '-', '×', '÷', '=', '<', '>'];
+        // 6x6 전체 빈 보드 (36칸)
+        let s3Board = Array(36).fill('');
+        let activeCellIdx = 0;
+
+        function isOp(val) {
+            return OPS.includes(val);
+        }
+
+        function renderStep3() {
+            const board = document.getElementById('board-3');
+            board.innerHTML = '';
+            s3Board.forEach((val, idx) => {
+                const div = document.createElement('button');
+                div.className = 'w-full h-full rounded-xl sm:rounded-2xl flex items-center justify-center text-2xl sm:text-3xl font-num ';
+                if (val === '') {
+                    div.className += 'tile-empty';
+                } else if (isOp(val)) {
+                    div.className += 'tile-op';
+                } else {
+                    div.className += 'tile-num';
+                }
+                if (activeCellIdx === idx) {
+                    div.classList.add('ring-4', 'ring-red-400', 'active-slot');
+                }
+                div.textContent = val;
+                div.onclick = () => {
+                    playSound('click');
+                    activeCellIdx = idx;
+                    renderStep3();
+                };
+                board.appendChild(div);
+            });
+            renderNumPad();
+            renderOpPad();
+        }
+
+        function renderNumPad() {
+            const pad = document.getElementById('num-pad');
+            pad.innerHTML = '';
+            for (let i = 0; i <= 9; i++) {
+                const str = String(i);
+                const isUsed = s3Board.includes(str);
+                const btn = document.createElement('button');
+                btn.className = `h-11 sm:h-12 rounded-xl text-xl sm:text-2xl font-num transition-all ${
+                    isUsed
+                    ? 'bg-slate-200 text-slate-400 border-b-4 border-slate-300 opacity-50'
+                    : 'tile-num hover:brightness-110'
+                }`;
+                btn.textContent = str;
+                btn.onclick = () => putToken(str, true);
+                pad.appendChild(btn);
+            }
+        }
+
+        function renderOpPad() {
+            const pad = document.getElementById('op-pad');
+            pad.innerHTML = '';
+            OPS.forEach(op => {
+                const btn = document.createElement('button');
+                btn.className = 'h-11 sm:h-12 rounded-xl text-xl sm:text-2xl font-num tile-op hover:brightness-95';
+                btn.textContent = op;
+                btn.onclick = () => putToken(op, false);
+                pad.appendChild(btn);
+            });
+        }
+
+        function putToken(str, isNumber) {
+            if (activeCellIdx === null) return;
+            if (isNumber) {
+                const usedIdx = s3Board.indexOf(str);
+                if (usedIdx !== -1 && usedIdx !== activeCellIdx) {
+                    playSound('wrong');
+                    showToast(`숫자 ${str}은(는) 이미 썼어요! 한 번씩만 쓸 수 있어요.`, 'bg-amber-600');
+                    return;
+                }
+            }
+            playSound('click');
+            s3Board[activeCellIdx] = str;
+            // 다음 빈 칸으로 자동 이동
+            if (activeCellIdx < 24) {
+                activeCellIdx++;
+            }
+            renderStep3();
+        }
+
+        function clearSelectedSlot() {
+            if (activeCellIdx === null) return;
+            playSound('click');
+            s3Board[activeCellIdx] = '';
+            renderStep3();
+        }
+
+        function resetStep3() {
+            s3Board = Array(36).fill('');
+            activeCellIdx = 0;
+            document.getElementById('s3-feedback').textContent = '';
+            renderStep3();
+        }
+
+        function loadExampleStep3() {
+            playSound('success');
+            s3Board = [
+                '8', '÷', '2', '=', '4', '',
+                '',  '',  '×', '',  '',  '',
+                '',  '',  '3', '+', '7', '=',
+                '',  '',  '=', '',  '',  '',
+                '',  '',  '6', '-', '5', '<',
+                '',  '',  '',  '',  '',  ''
+            ];
+            renderStep3();
+            document.getElementById('s3-feedback').className = 'text-center text-lg font-bold text-emerald-600';
+            document.getElementById('s3-feedback').textContent = '예시 정답을 채웠어요! 가로·세로 식이 모두 맞는지 확인해 보세요!';
+        }
+
+        // 문자열 식을 계산하는 함수 (예: "6÷2" -> 3)
+        function evalExpr(expr) {
+            try {
+                const jsExpr = expr.replace(/×/g, '*').replace(/÷/g, '/');
+                if (!/^[0-9+\-*/]+$/.test(jsExpr)) return NaN;
+                return Function(`"use strict"; return (${jsExpr});`)();
+            } catch (e) {
+                return NaN;
+            }
+        }
+
+        // 한 줄의 식(예: "6÷2=3" 또는 "9-8<7")이 맞는지 검증
+        function checkEquation(eq) {
+            const match = eq.match(/([=<>])/);
+            if (!match) return false;
+            const sep = match[1];
+            const parts = eq.split(sep);
+            if (parts.length !== 2 || !parts[0] || !parts[1]) return false;
+            const left = evalExpr(parts[0]);
+            const right = evalExpr(parts[1]);
+            if (Number.isNaN(left) || Number.isNaN(right)) return false;
+            if (sep === '=') return Math.abs(left - right) < 1e-9;
+            if (sep === '<') return left < right;
+            if (sep === '>') return left > right;
+            return false;
+        }
+
+        function checkStep3() {
+            const fb = document.getElementById('s3-feedback');
+            // 1. 가로·세로 줄에서 연속된 3칸 이상의 식을 모두 추출
+            const equations = [];
+            for (let r = 0; r < 6; r++) {
+                let line = '';
+                for (let c = 0; c < 6; c++) {
+                    const v = s3Board[r * 6 + c];
+                    if (v) line += v;
+                    else {
+                        if (line.length >= 3) equations.push(line);
+                        line = '';
+                    }
+                }
+                if (line.length >= 3) equations.push(line);
+            }
+            for (let c = 0; c < 6; c++) {
+                let line = '';
+                for (let r = 0; r < 6; r++) {
+                    const v = s3Board[r * 6 + c];
+                    if (v) line += v;
+                    else {
+                        if (line.length >= 3) equations.push(line);
+                        line = '';
+                    }
+                }
+                if (line.length >= 3) equations.push(line);
+            }
+
+            if (equations.length === 0) {
+                playSound('wrong');
+                fb.className = 'text-center text-lg font-bold text-amber-600';
+                fb.textContent = '아직 완성된 식이 없어요! 숫자랑 기호를 넣어보세요.';
+                return;
+            }
+
+            const wrongEqs = equations.filter(eq => !checkEquation(eq));
+            if (wrongEqs.length === 0) {
+                playSound('success');
+                fb.className = 'text-center text-lg font-bold text-green-600';
+                fb.textContent = `대단해요! 만든 식 ${equations.length}개가 모두 정답이에요! 🎉`;
+                showToast('매스대쉬 마스터 달성! 🏆', 'bg-emerald-600');
+            } else {
+                playSound('wrong');
+                fb.className = 'text-center text-lg font-bold text-red-500';
+                fb.textContent = `틀린 식이 있어요: ${wrongEqs.join(', ')} 다시 확인해 보세요!`;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!synth) return;
+                if (Tone.context.state !== 'running') Tone.context.resume();
+
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "0.08");
+                } else if (type === 'remove') {
+                    synth.triggerAttackRelease("E4", "0.1");
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease("C5", "0.1");
+                    setTimeout(() => synth.triggerAttackRelease("E5", "0.1"), 100);
+                    setTimeout(() => synth.triggerAttackRelease("G5", "0.2"), 200);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease("A3", "0.15");
+                }
+            } catch (e) {
+                console.log('Audio not ready:', e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        // ===== 알림 토스트 =====
+        let toastTimer = null;
+        function showToast(msg, color = 'bg-slate-800') {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = `fixed bottom-6 left-1/2 -translate-x-1/2 ${color} text-white px-6 py-3 rounded-2xl text-xl shadow-2xl transition-all duration-300 z-50 opacity-100 translate-y-0`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        // ===== 탭 전환 =====
+        function switchTab(step) {
+            playSound('click');
+            [1, 2, 3].forEach(i => {
+                document.getElementById(`step-${i}`).classList.toggle('hidden', i !== step);
+                const btn = document.getElementById(`tab-${i}`);
+                if (i === step) {
+                    btn.className = "px-4 py-2.5 rounded-2xl text-base sm:text-lg transition-all shadow-md bg-blue-500 text-white border-b-4 border-blue-700";
+                } else {
+                    btn.className = "px-4 py-2.5 rounded-2xl text-base sm:text-lg transition-all shadow-md bg-slate-100 text-slate-700 hover:bg-slate-200 border-b-4 border-slate-300";
+                }
+            });
+        }
+
+        // ===== 1단계: 틀린 식 찾기 (교재 40쪽 위 원본 5x7 보드) =====
+        // 가로1: 2 5 < 6 7
+        // 가로3: 7 - 4 = 3
+        // 가로5: 1 + 1 = 2
+        // 세로1: 7 ÷ 1 = 7
+        // 세로5: 7 × 3 = 2 5 (여기서 ×, =, 5 제거!)
+        const s1Grid = [
+            // row 0
+            {t:'2', type:'num'}, {t:'5', type:'num'}, {t:'<', type:'op'}, {t:'6', type:'num'}, {t:'7', type:'num'},
+            // row 1
+            {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'×', type:'op', target:true},
+            // row 2
+            {t:'7', type:'num'}, {t:'-', type:'op'}, {t:'4', type:'num'}, {t:'=', type:'op'}, {t:'3', type:'num'},
+            // row 3
+            {t:'÷', type:'op'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'=', type:'op', target:true},
+            // row 4
+            {t:'1', type:'num'}, {t:'+', type:'op'}, {t:'1', type:'num'}, {t:'=', type:'op'}, {t:'2', type:'num'},
+            // row 5
+            {t:'=', type:'op'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'5', type:'num', target:true},
+            // row 6
+            {t:'7', type:'num'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}
+        ];
+        let s1Removed = new Set();
+
+        function renderStep1() {
+            const board = document.getElementById('board-1');
+            board.innerHTML = '';
+            s1Grid.forEach((cell, idx) => {
+                const div = document.createElement('button');
+                div.className = 'w-full h-full rounded-xl flex items-center justify-center text-xl sm:text-2xl font-num ';
+                if (cell.type === 'empty') {
+                    div.className += 'bg-yellow-200/40 pointer-events-none';
+                } else {
+                    div.className += cell.type === 'num' ? 'tile-num' : 'tile-op';
+                    div.textContent = cell.t;
+                    if (s1Removed.has(idx)) {
+                        div.classList.add('removed-mark');
+                    }
+                    div.onclick = () => clickStep1Cell(idx, cell);
+                }
+                board.appendChild(div);
+            });
+            updateStep1Score();
+        }
+
+        function clickStep1Cell(idx, cell) {
+            if (cell.target) {
+                if (s1Removed.has(idx)) {
+                    s1Removed.delete(idx);
+                    playSound('click');
+                } else {
+                    s1Removed.add(idx);
+                    playSound('remove');
+                }
+                renderStep1();
+                if (s1Removed.size === 3) {
+                    playSound('success');
+                    showToast('정답! 숫자 카드 5만 점수에 들어가서 5점이에요! 🎉', 'bg-green-600');
+                }
+            } else {
+                playSound('wrong');
+                showToast('이 카드는 올바른 식에 있어요! 오른쪽 줄을 보세요 👀', 'bg-amber-600');
+            }
+        }
+
+        function updateStep1Score() {
+            let nums = [], ops = [], score = 0;
+            s1Removed.forEach(idx => {
+                const c = s1Grid[idx];
+                if (c.type === 'num') {
+                    nums.push(c.t);
+                    score += parseInt(c.t);
+                } else {
+                    ops.push(c.t);
+                }
+            });
+            document.getElementById('s1-removed-nums').textContent = nums.length ? nums.join(', ') : '없음';
+            document.getElementById('s1-removed-ops').textContent = ops.length ? ops.join(', ') : '없음';
+            document.getElementById('s1-score').textContent = `${score}점`;
+        }
+
+        function resetStep1() {
+            playSound('click');
+            s1Removed.clear();
+            renderStep1();
+        }
+
+        // ===== 2단계: 친구의 점수 계산하기 (교재 40쪽 아래 원본 5x6 보드) =====
+        // 세로1: 3 + 4 = 7
+        // 가로3: 4 × 2 = 9 (틀림!)
+        // 세로5: 6 + 9 = 1 5 (1 아래에 5 배치!)
+        const s2Grid = [
+            // row 0
+            {t:'3', type:'num'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'6', type:'num', target:true},
+            // row 1
+            {t:'+', type:'op'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'+', type:'op'},
+            // row 2
+            {t:'4', type:'num'}, {t:'×', type:'op'}, {t:'2', type:'num'}, {t:'=', type:'op'}, {t:'9', type:'num', target:true},
+            // row 3
+            {t:'=', type:'op'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'=', type:'op'},
+            // row 4
+            {t:'7', type:'num'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'1', type:'num', target:true},
+            // row 5
+            {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'', type:'empty'}, {t:'5', type:'num', target:true}
+        ];
+        let s2Selected = []; // [6, 9, 1, 5]
+
+        function renderStep2() {
+            const board = document.getElementById('board-2');
+            board.innerHTML = '';
+            s2Grid.forEach((cell) => {
+                const div = document.createElement('button');
+                div.className = 'w-full h-full rounded-xl flex items-center justify-center text-xl sm:text-2xl font-num ';
+                if (cell.type === 'empty') {
+                    div.className += 'bg-yellow-200/40 pointer-events-none';
+                } else {
+                    div.className += cell.type === 'num' ? 'tile-num' : 'tile-op';
+                    div.textContent = cell.t;
+                    if (cell.target && s2Selected.includes(cell.t)) {
+                        div.classList.add('removed-mark');
+                    }
+                    div.onclick = () => {
+                        if (cell.target) toggleS2Num(cell.t);
+                        else {
+                            playSound('wrong');
+                            showToast('오른쪽 세로 줄의 숫자(6, 9, 1, 5)를 눌러보세요!', 'bg-amber-600');
+                        }
+                    };
+                }
+                board.appendChild(div);
+            });
+            updateStep2Formula();
+        }
+
+        function toggleS2Num(val) {
+            if (s2Selected.includes(val)) {
+                s2Selected = s2Selected.filter(v => v !== val);
+                playSound('click');
+            } else {
+                s2Selected.push(val);
+                playSound('remove');
+            }
+            renderStep2();
+        }
+
+        function updateStep2Formula() {
+            const box = document.getElementById('s2-formula');
+            if (s2Selected.length === 0) {
+                box.innerHTML = '카드를 눌러서 식을 만들어요!';
+                return;
+            }
+            const parts = [...s2Selected, '8'];
+            box.innerHTML = parts.map((n, i) =>
+                `<span class="px-2.5 py-1 rounded-lg ${i === parts.length - 1 ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${n}</span>`
+            ).join('<span>+</span>') + '<span>= ?</span>';
+        }
+
+        function checkStep2(ans) {
+            const fb = document.getElementById('s2-feedback');
+            if (s2Selected.length < 4) {
+                playSound('wrong');
+                fb.className = 'text-center text-xl mt-3 h-7 font-bold text-amber-600';
+                fb.textContent = '먼저 6, 9, 1, 5 카드를 모두 터치해 주세요!';
+                return;
+            }
+            if (ans === 29) {
+                playSound('success');
+                fb.className = 'text-center text-xl mt-3 h-7 font-bold text-green-600';
+                fb.textContent = '정답이에요! 6 + 9 + 1 + 5 + 8 = 29점 🎉';
+                showToast('와아! 정확하게 계산했어요! 🏆', 'bg-green-600');
+            } else {
+                playSound('wrong');
+                fb.className = 'text-center text-xl mt-3 h-7 font-bold text-red-500';
+                fb.textContent = '다시 한번 천천히 더해볼까요? (6+9=15, 1+5=6, 8)';
+            }
+        }
+
+        function resetStep2() {
+            playSound('click');
+            s2Selected = [];
+            document.getElementById('s2-feedback').textContent = '';
+            renderStep2();
+        }
+
+        // 초기 실행
+        window.onload = function () {
+            renderStep1();
+            renderStep2();
+            renderStep3();
+        };
+    </script>
+</body>
+</html>
